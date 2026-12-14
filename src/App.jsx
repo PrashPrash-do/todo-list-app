@@ -1,4 +1,11 @@
 import { useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
+
+// Lets tasks glide to their new places where the browser supports view transitions.
+const glide = (change) => {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) change()
+  else document.startViewTransition(() => flushSync(change))
+}
 
 const CATEGORIES = ['Personal', 'Study', 'Work', 'Health']
 const load = (key, fallback) => {
@@ -7,12 +14,14 @@ const load = (key, fallback) => {
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* storage unavailable */ } }
 
 export default function App() {
-  const [tasks, setTasks] = useState(() => load('taskflow.tasks', []))
+  const [tasks, setRaw] = useState(() => load('taskflow.tasks', []))
   const [dark, setDark] = useState(() => load('taskflow.dark', false))
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState(CATEGORIES[0])
   const [filter, setFilter] = useState('All')
   const [dragId, setDragId] = useState(null)
+
+  const setTasks = (next) => glide(() => setRaw(next))
 
   useEffect(() => save('taskflow.tasks', tasks), [tasks])
   useEffect(() => { save('taskflow.dark', dark); document.documentElement.classList.toggle('dark', dark) }, [dark])
@@ -40,6 +49,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      {percent === 100 && <div className="burst" aria-hidden="true">{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ '--a': `${i * 10}deg`, '--d': `${120 + (i % 4) * 55}px`, '--c': ['#10b981', '#4f46e5', '#f59e0b', '#ec4899'][i % 4] }} />)}</div>}
       <main className="mx-auto max-w-xl px-4 py-8">
         <header className="flex items-center justify-between">
           <h1 className="text-3xl font-bold">TaskFlow</h1>
@@ -61,13 +71,13 @@ export default function App() {
 
         <nav className="mt-4 flex flex-wrap gap-2 text-sm">
           {['All', ...CATEGORIES].map((c) => (
-            <button key={c} onClick={() => setFilter(c)} className={`rounded-full px-3 py-1 ${filter === c ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800'}`}>{c}</button>
+            <button key={c} onClick={() => glide(() => setFilter(c))} className={`rounded-full px-3 py-1 ${filter === c ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-800'}`}>{c}</button>
           ))}
         </nav>
 
         <ul className="mt-4 space-y-2">
           {shown.map((t, i) => (
-            <li key={t.id} draggable onDragStart={() => setDragId(t.id)} onDragOver={(e) => e.preventDefault()} onDrop={() => move(dragId, t.id)}
+            <li key={t.id} style={{ viewTransitionName: `t${t.id}` }} draggable onDragStart={() => setDragId(t.id)} onDragOver={(e) => e.preventDefault()} onDrop={() => move(dragId, t.id)}
               className="flex cursor-grab items-center gap-3 rounded-lg bg-white p-3 shadow-sm dark:bg-slate-900">
               <input type="checkbox" className="h-5 w-5" aria-label={`Mark ${t.title} done`} checked={t.done} onChange={() => update(t.id, { done: !t.done })} />
               <span className={`min-w-0 flex-1 break-words ${t.done ? 'text-slate-400 line-through' : ''}`}>{t.title}</span>

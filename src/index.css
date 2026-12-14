@@ -1,3 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+.burst{position:fixed;left:50%;top:35%;pointer-events:none;z-index:10}
+.burst i{position:absolute;width:8px;height:14px;border-radius:2px;background:var(--c);opacity:0;animation:burst 1.2s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes burst{from{opacity:1;transform:rotate(var(--a)) translateY(0)}to{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--d) * -1)) rotate(220deg)}}
+@media(prefers-reduced-motion:reduce){.burst{display:none}}
