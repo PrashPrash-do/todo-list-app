@@ -1,1 +1,2 @@
 import React from 'react'; import { createRoot } from 'react-dom/client'; import App from './App'; import './index.css'; createRoot(document.getElementById('root')).render(<App />)
+document.addEventListener('pointermove', (e) => { const t = (e.target).closest?.('main li'); if (!t) return; const r = t.getBoundingClientRect(); t.style.setProperty('--mx', e.clientX - r.x + 'px'); t.style.setProperty('--my', e.clientY - r.y + 'px'); });
